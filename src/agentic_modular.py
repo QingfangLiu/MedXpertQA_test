@@ -51,6 +51,8 @@ def answer_modular(client, row, effort, split):
         usage = {k: usage[k] + v for k, v in usage_record(r).items()}
         text = r.choices[0].message.content
         reply = json.loads(text)
+        if turn == 0:
+            first_reason = reply["reason"]  # why the model answered or searched on its first reply
         if reply["action"] == "answer":
             break
 
@@ -72,6 +74,7 @@ def answer_modular(client, row, effort, split):
     save_retrieval(split, METHOD, row["id"], searches, reply["cited_pmids"])
     result = {
         "predicted": reply["answer"],
+        "first_reason": first_reason,
         "search_queries": [query for query, _ in searches],
         "pmids_retrieved": [rec["pmid"] for _, records in searches for rec in records],
         "pmids_cited": reply["cited_pmids"],
@@ -100,6 +103,7 @@ def main():
                 print(row["id"], "predicted:", result["predicted"], "label:", row["label"], f"${cost_usd(usage):.4f}", f"searches: {len(result['search_queries'])}")
             else:
                 print(row["id"], "predicted:", result["predicted"], f"${cost_usd(usage):.4f}", f"searches: {len(result['search_queries'])}")
+            print("   reason:", result["first_reason"])
             for query in result["search_queries"]:
                 print("   query:", query)
             print("   retrieved:", result["pmids_retrieved"], "cited:", result["pmids_cited"])

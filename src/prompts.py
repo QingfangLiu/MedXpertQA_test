@@ -3,6 +3,15 @@
 # Search limit for method 3 and the modular variant; it is also written into their prompt text.
 MAX_SEARCHES = 2
 
+# Added to the first message of method 3 and the modular variant: a hard-question hint and when to search.
+# Revise this wording to change how readily the controllers search.
+NUDGE = (
+    "These are expert-level questions that strong models often get wrong, so check yourself before "
+    "committing. Search if the answer depends on a specific guideline, drug, dose, threshold or rare finding "
+    "you are not fully sure of, or if two answer choices both seem plausible. Answer without searching only "
+    "if you are confident. "
+)
+
 # ---- Shared by methods 2 and 3 and the modular variant ----
 
 # Query-writing guidance, also used in method 3's first prompt.
@@ -38,9 +47,13 @@ ONE_STEP_INSTRUCTION = (
 
 AGENTIC_FIRST = (
     "Answer the following multiple-choice medical question. The images referred to in the question are "
-    f"attached. You may search PubMed (at most {MAX_SEARCHES} searches in total) before answering. Reply with "
-    'JSON only: either {"action": "answer", "answer": "<letter>", "cited_pmids": []} to answer now, or '
-    '{"action": "search", "query": "<PubMed search query>"} to search PubMed first. ' + QUERY_STYLE + "\n\n"
+    f"attached. You may search PubMed (at most {MAX_SEARCHES} searches in total) before answering. "
+    + NUDGE
+    + 'Reply with JSON only: either {"action": "answer", "reason": "<one sentence on why no search is '
+    'needed>", "answer": "<letter>", "cited_pmids": []} to answer now, or {"action": "search", "reason": '
+    '"<one sentence on why a search would help>", "query": "<PubMed search query>"} to search PubMed first. '
+    + QUERY_STYLE
+    + "\n\n"
 )
 AGENTIC_AFTER_SEARCH = (
     "PubMed abstracts from your search follow. They may or may not be relevant, so use them only if they "
@@ -59,10 +72,12 @@ AGENTIC_AFTER_LAST_SEARCH = (
 
 MODULAR_FIRST = (
     "Answer the following multiple-choice medical question. The images referred to in the question are "
-    f"attached. You may search PubMed (at most {MAX_SEARCHES} searches in total) before answering. If you "
-    "search, the query is written in a separate step, so do not write it. Reply with JSON only: either "
-    '{"action": "answer", "answer": "<letter>", "cited_pmids": []} to answer now, or {"action": "search"} to '
-    "search PubMed first.\n\n"
+    f"attached. You may search PubMed (at most {MAX_SEARCHES} searches in total) before answering. "
+    + NUDGE
+    + "If you search, the query is written in a separate step, so do not write it. Reply with JSON only: "
+    'either {"action": "answer", "reason": "<one sentence on why no search is needed>", "answer": '
+    '"<letter>", "cited_pmids": []} to answer now, or {"action": "search", "reason": "<one sentence on why '
+    'a search would help>"} to search PubMed first.\n\n'
 )
 MODULAR_AFTER_SEARCH = (
     "PubMed abstracts from your search follow. They may or may not be relevant, so use them only if they "
