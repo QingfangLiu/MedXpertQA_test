@@ -18,34 +18,14 @@ from common import (
     print_cost_summary,
     usage_record,
 )
+from prompts import AGENTIC_AFTER_LAST_SEARCH, AGENTIC_AFTER_SEARCH, AGENTIC_FIRST, MAX_SEARCHES
 from pubmed import save_retrieval, search_pubmed
-from retrieval import QUERY_STYLE, format_evidence
-
-MAX_SEARCHES = 2
-
-FIRST_INSTRUCTION = (
-    "Answer the following multiple-choice medical question. The images referred to in the question are "
-    f"attached. You may search PubMed (at most {MAX_SEARCHES} searches in total) before answering. Reply with "
-    'JSON only: either {"action": "answer", "answer": "<letter>", "cited_pmids": []} to answer now, or '
-    '{"action": "search", "query": "<PubMed search query>"} to search PubMed first. ' + QUERY_STYLE + "\n\n"
-)
-ANSWER_FORMAT = '{"action": "answer", "answer": "<letter>", "cited_pmids": ["<pmid>", ...]}'
-AFTER_SEARCH = (
-    "PubMed abstracts from your search follow. They may or may not be relevant, so use them only if they "
-    "help. You may now answer, or revise your query ({left} search left). Reply with JSON only: "
-    + ANSWER_FORMAT
-    + ", listing in cited_pmids the PMIDs of the abstracts you relied on (or []), or "
-    '{"action": "search", "query": "<revised PubMed query, 3 to 6 keywords>"}.'
-)
-AFTER_LAST_SEARCH = (
-    "PubMed abstracts from your last search follow. No searches are left, so answer now. Reply with JSON "
-    "only: " + ANSWER_FORMAT + ", listing in cited_pmids the PMIDs of the abstracts you relied on (or [])."
-)
+from retrieval import format_evidence
 
 
 def answer_agentic(client, row, effort, split):
     """Return (result fields, token usage summed over all model calls) for one question."""
-    messages = [{"role": "user", "content": build_content(row, FIRST_INSTRUCTION)}]
+    messages = [{"role": "user", "content": build_content(row, AGENTIC_FIRST)}]
     searches = []  # (query, records) for each search made
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
 
@@ -62,7 +42,7 @@ def answer_agentic(client, row, effort, split):
         searches.append((query, records))
 
         left = MAX_SEARCHES - len(searches)
-        note = AFTER_SEARCH.replace("{left}", str(left)) if left else AFTER_LAST_SEARCH
+        note = AGENTIC_AFTER_SEARCH.replace("{left}", str(left)) if left else AGENTIC_AFTER_LAST_SEARCH
         messages += [
             {"role": "assistant", "content": text},
             {"role": "user", "content": note + format_evidence(records)},

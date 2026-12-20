@@ -18,22 +18,16 @@ from common import (
     print_cost_summary,
     usage_record,
 )
+from prompts import ONE_STEP_INSTRUCTION
 from pubmed import save_retrieval, search_pubmed
 from retrieval import format_evidence, generate_query
-
-INSTRUCTION = (
-    "Answer the following multiple-choice medical question. The images referred to in the question are "
-    "attached. PubMed abstracts retrieved for this question follow it. They may or may not be relevant, so "
-    'use them only if they help. Reply with JSON only, in the form {"answer": "<letter>", "cited_pmids": '
-    '["<pmid>", ...]}. List in cited_pmids the PMIDs of the abstracts you relied on, or [] if you used none.\n\n'
-)
 
 
 def answer_one_step(client, row, effort, split):
     """Return (result fields, token usage summed over both model calls) for one question."""
     query, query_usage = generate_query(client, row, effort, "one_step")
     records = search_pubmed(query)
-    content = build_content(row, INSTRUCTION) + [{"type": "text", "text": format_evidence(records)}]
+    content = build_content(row, ONE_STEP_INSTRUCTION) + [{"type": "text", "text": format_evidence(records)}]
     r = call_model(client, [{"role": "user", "content": content}], effort, row["id"], "one_step")
     reply = json.loads(r.choices[0].message.content)
     save_retrieval(split, "one_step", row["id"], [(query, records)], reply["cited_pmids"])

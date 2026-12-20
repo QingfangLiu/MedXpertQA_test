@@ -17,16 +17,12 @@ from common import (
     print_cost_summary,
     usage_record,
 )
-
-INSTRUCTION = (
-    "Answer the following multiple-choice medical question. The images referred to in the "
-    'question are attached. Reply with JSON only, in the form {"answer": "<letter>"}.\n\n'
-)
+from prompts import DIRECT_INSTRUCTION
 
 
 def answer_direct(client, row, effort):
     """Return (predicted letter, token usage) for one question."""
-    messages = [{"role": "user", "content": build_content(row, INSTRUCTION)}]
+    messages = [{"role": "user", "content": build_content(row, DIRECT_INSTRUCTION)}]
     r = call_model(client, messages, effort, row["id"], "direct")
     return json.loads(r.choices[0].message.content)["answer"], usage_record(r)
 

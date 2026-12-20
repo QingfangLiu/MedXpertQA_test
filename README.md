@@ -37,7 +37,7 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 
 ## Run
 
-Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Currently implemented, on the dev examples: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`) and method 3 (`python src/agentic.py medium`). The argument is the reasoning effort (`low`, `medium` or `high`).
+Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Currently implemented, on the dev examples: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`) method 3 (`python src/agentic.py medium`) and the method 3 variant `agentic_modular` (`python src/agentic_modular.py medium`). The first argument is the reasoning effort (`low`, `medium` or `high`); the optional second argument is the data split (`dev` by default).
 
 ## Where things are saved
 
@@ -47,4 +47,10 @@ Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/`
 
 ## Design notes
 
-**Method 3 writes its first query in the deciding call.** In method 3 the first model call either answers or asks to search and writes the first PubMed query in the same reply, using the same keyword instructions as method 2's query generator (`QUERY_STYLE` in `src/retrieval.py`). This saves one model call per question that searches (1, 2 or 3 model calls for 0, 1 or 2 searches). The trade-off is that method 3's first query is not produced by method 2's separate generator call, so a difference between the two methods can partly come from how the query was written, not only from the agentic decision. Mention this when comparing them. The three methods are drawn side by side in `docs/methods.png` (also `docs/methods.pdf`; rebuild with `python docs/build_figure.py`).
+**All prompts are in `src/prompts.py`**, grouped by method (shared, method 1, method 2, method 3, `agentic_modular`). Edit wording there, not in the method scripts.
+
+**Method 3 writes its first query in the deciding call.** In method 3 the first model call either answers or asks to search and writes the first PubMed query in the same reply, using the same keyword instructions as method 2's query generator (`QUERY_STYLE` in `src/retrieval.py`). This saves one model call per question that searches (1, 2 or 3 model calls for 0, 1 or 2 searches). The trade-off is that method 3's first query is not produced by method 2's separate generator call, so a difference between the two methods can partly come from how the query was written, not only from the agentic decision. Mention this when comparing them.
+
+**`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2" and removes the caveat above, at the cost of more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`. Neither method has a system message yet.
+
+The three methods are drawn side by side in `docs/methods.png` (also `docs/methods.pdf`; rebuild with `python docs/build_figure.py`).
