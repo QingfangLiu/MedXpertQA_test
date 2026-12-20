@@ -1,0 +1,5 @@
+{"id": "MM-2000", "method": "agentic", "reasoning_effort": "medium", "predicted": "D", "search_queries": [], "pmids_retrieved": [], "pmids_cited": [], "prompt_tokens": 1773, "completion_tokens": 2093, "reasoning_tokens": 2047}
+{"id": "MM-2001", "method": "agentic", "reasoning_effort": "medium", "predicted": "B", "search_queries": [], "pmids_retrieved": [], "pmids_cited": [], "prompt_tokens": 536, "completion_tokens": 191, "reasoning_tokens": 164}
+{"id": "MM-2002", "method": "agentic", "reasoning_effort": "medium", "predicted": "D", "search_queries": [], "pmids_retrieved": [], "pmids_cited": [], "prompt_tokens": 261, "completion_tokens": 539, "reasoning_tokens": 512}
+{"id": "MM-2003", "method": "agentic", "reasoning_effort": "medium", "predicted": "A", "search_queries": [], "pmids_retrieved": [], "pmids_cited": [], "prompt_tokens": 982, "completion_tokens": 539, "reasoning_tokens": 512}
+{"id": "MM-2004", "method": "agentic", "reasoning_effort": "medium", "predicted": "E", "search_queries": [], "pmids_retrieved": [], "pmids_cited": [], "prompt_tokens": 861, "completion_tokens": 240, "reasoning_tokens": 213}

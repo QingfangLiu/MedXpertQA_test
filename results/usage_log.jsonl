@@ -28,3 +28,13 @@
 {"time": "2026-12-18T11:41:43", "method": "one_step", "id": "MM-2003", "reasoning_effort": "medium", "prompt_tokens": 2321, "completion_tokens": 1579, "reasoning_tokens": 1538, "cost_usd": 0.058975}
 {"time": "2026-12-18T11:41:46", "method": "one_step", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 829, "completion_tokens": 145, "reasoning_tokens": 118, "cost_usd": 0.008495}
 {"time": "2026-12-18T11:41:54", "method": "one_step", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 2624, "completion_tokens": 334, "reasoning_tokens": 307, "cost_usd": 0.02314}
+{"time": "2026-12-20T15:12:44", "method": "agentic", "id": "MM-2000", "reasoning_effort": "medium", "prompt_tokens": 1773, "completion_tokens": 2093, "reasoning_tokens": 2047, "cost_usd": 0.071655}
+{"time": "2026-12-20T15:12:47", "method": "agentic", "id": "MM-2001", "reasoning_effort": "medium", "prompt_tokens": 536, "completion_tokens": 191, "reasoning_tokens": 164, "cost_usd": 0.00841}
+{"time": "2026-12-20T15:12:55", "method": "agentic", "id": "MM-2002", "reasoning_effort": "medium", "prompt_tokens": 261, "completion_tokens": 539, "reasoning_tokens": 512, "cost_usd": 0.017475}
+{"time": "2026-12-20T15:13:02", "method": "agentic", "id": "MM-2003", "reasoning_effort": "medium", "prompt_tokens": 982, "completion_tokens": 539, "reasoning_tokens": 512, "cost_usd": 0.02108}
+{"time": "2026-12-20T15:13:07", "method": "agentic", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 861, "completion_tokens": 240, "reasoning_tokens": 213, "cost_usd": 0.011505}
+{"time": "2026-12-20T16:29:08", "method": "agentic_modular", "id": "MM-2000", "reasoning_effort": "medium", "prompt_tokens": 1755, "completion_tokens": 2471, "reasoning_tokens": 2420, "cost_usd": 0.082905}
+{"time": "2026-12-20T16:29:11", "method": "agentic_modular", "id": "MM-2001", "reasoning_effort": "medium", "prompt_tokens": 518, "completion_tokens": 167, "reasoning_tokens": 135, "cost_usd": 0.0076}
+{"time": "2026-12-20T16:29:16", "method": "agentic_modular", "id": "MM-2002", "reasoning_effort": "medium", "prompt_tokens": 243, "completion_tokens": 318, "reasoning_tokens": 291, "cost_usd": 0.010755}
+{"time": "2026-12-20T16:29:22", "method": "agentic_modular", "id": "MM-2003", "reasoning_effort": "medium", "prompt_tokens": 964, "completion_tokens": 539, "reasoning_tokens": 512, "cost_usd": 0.02099}
+{"time": "2026-12-20T16:29:25", "method": "agentic_modular", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 843, "completion_tokens": 136, "reasoning_tokens": 104, "cost_usd": 0.008295}
