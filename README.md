@@ -2,6 +2,8 @@
 
 Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-step PubMed retrieval, and agentic PubMed retrieval.
 
+![The three methods side by side: direct answer, one-step PubMed retrieval, agentic PubMed retrieval](docs/methods.png)
+
 ## IMPORTANT: sampling order for the 100 test questions
 
 The test records are sorted **by ID as strings** (Python's default string order), NOT numerically. IDs are not zero-padded, so the order is `MM-0, MM-1, MM-10, MM-100, MM-1000, ...`, not `MM-0, MM-1, MM-2, ...`. Then `random.Random(42).sample(sorted_records, 100)` is applied. A numeric sort would select a different set of 100 questions. The sampled IDs and dataset revision are saved in the repo.
