@@ -1,0 +1,74 @@
+"""Method 2: one-step retrieval. The model writes one PubMed query, we retrieve up to 3 abstracts,
+and the model answers with the question, images and abstracts.
+
+Usage: python src/one_step.py [reasoning_effort]   (default: medium)
+Reads data/dev.jsonl, writes results/dev/one_step/<effort>.jsonl.
+"""
+import json
+import sys
+
+from common import (
+    RESULTS_DIR,
+    build_content,
+    call_model,
+    cost_usd,
+    load_rows,
+    make_client,
+    print_cost_summary,
+    usage_record,
+)
+from pubmed import save_retrieval, search_pubmed
+from retrieval import format_evidence, generate_query
+
+INSTRUCTION = (
+    "Answer the following multiple-choice medical question. The images referred to in the question are "
+    "attached. PubMed abstracts retrieved for this question follow it. They may or may not be relevant, so "
+    'use them only if they help. Reply with JSON only, in the form {"answer": "<letter>", "cited_pmids": '
+    '["<pmid>", ...]}. List in cited_pmids the PMIDs of the abstracts you relied on, or [] if you used none.\n\n'
+)
+
+
+def answer_one_step(client, row, effort, split):
+    """Return (result fields, token usage summed over both model calls) for one question."""
+    query, query_usage = generate_query(client, row, effort, "one_step")
+    records = search_pubmed(query)
+    content = build_content(row, INSTRUCTION) + [{"type": "text", "text": format_evidence(records)}]
+    r = call_model(client, [{"role": "user", "content": content}], effort, row["id"], "one_step")
+    reply = json.loads(r.choices[0].message.content)
+    save_retrieval(split, "one_step", row["id"], [(query, records)], reply["cited_pmids"])
+    answer_usage = usage_record(r)
+    result = {
+        "predicted": reply["answer"],
+        "search_queries": [query],
+        "pmids_retrieved": [rec["pmid"] for rec in records],
+        "pmids_cited": reply["cited_pmids"],
+    }
+    return result, {k: query_usage[k] + answer_usage[k] for k in query_usage}
+
+
+def main():
+    effort = sys.argv[1] if len(sys.argv) > 1 else "medium"
+    out_path = RESULTS_DIR / "dev" / "one_step" / f"{effort}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    client = make_client()
+    rows = load_rows("dev")
+    correct = 0
+    run_cost = 0
+    with open(out_path, "w") as out:
+        for row in rows:
+            result, usage = answer_one_step(client, row, effort, "dev")
+            record = {"id": row["id"], "method": "one_step", "reasoning_effort": effort, **result, **usage}
+            out.write(json.dumps(record) + "\n")
+            correct += result["predicted"] == row["label"]
+            run_cost += cost_usd(usage)
+            print(row["id"], "predicted:", result["predicted"], "label:", row["label"], f"${cost_usd(usage):.4f}")
+            print("   query:", result["search_queries"][0])
+            print("   retrieved:", result["pmids_retrieved"], "cited:", result["pmids_cited"])
+
+    print(f"dev accuracy ({effort}): {correct}/{len(rows)}")
+    print_cost_summary(run_cost)
+
+
+if __name__ == "__main__":
+    main()

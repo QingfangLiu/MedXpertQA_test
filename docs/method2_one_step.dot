@@ -1,0 +1,37 @@
+digraph one_step {
+    rankdir=TB;
+    imagepath=".";
+    graph [fontname="Helvetica", labelloc=t, fontsize=20, pad=0.4, nodesep=0.45, ranksep=0.4,
+           label=<<B>Method 2: one-step retrieval</B><BR/> >];
+    node [fontname="Helvetica", fontsize=13, shape=none, margin=0];
+    edge [fontname="Helvetica", fontsize=12, color="#495057"];
+
+    q [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9" BGCOLOR="#FFFFFF" COLOR="#868E96">
+        <TR><TD>Question<BR/>+ all images</TD></TR></TABLE>>];
+
+    t1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 1</B></FONT></TD></TR>
+        <TR><TD>Write the<BR/>PubMed query</TD></TR></TABLE>>];
+
+    s1 [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF" COLOR="#495057">
+        <TR><TD FIXEDSIZE="TRUE" WIDTH="130" HEIGHT="38"><IMG SRC="pubmed_logo.png" SCALE="TRUE"/></TD></TR>
+        <TR><TD><B>Search</B><BR/>top 3 abstracts</TD></TR></TABLE>>];
+
+    t2 [group=g2, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 2</B></FONT></TD></TR>
+        <TR><TD>Answer using<BR/>the abstracts</TD></TR></TABLE>>];
+
+    // exit label that sits on the line near the final box
+    c2 [group=g2, width=0.1, height=0.1, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="white"><TR><TD><FONT COLOR="#495057" POINT-SIZE="12">1 search (2 LLM calls)</FONT></TD></TR></TABLE>>];
+
+    ans [group=g2, margin=0.035, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="10" BGCOLOR="#F1F3F5" COLOR="#868E96">
+        <TR><TD><FONT POINT-SIZE="15">Final answer (+ cited PMIDs, if any)</FONT></TD></TR></TABLE>>];
+
+    {rank=same; q; t1; s1; t2}
+
+    q -> t1;
+    t1 -> s1;
+    s1 -> t2;
+    t2 -> c2 [arrowhead=none, penwidth=2];
+    c2 -> ans [penwidth=2];
+}

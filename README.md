@@ -1,0 +1,32 @@
+# Literature retrieval for multimodal medical questions (MedXpertQA-MM)
+
+Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-step PubMed retrieval, and agentic PubMed retrieval.
+
+## IMPORTANT: sampling order for the 100 test questions
+
+The test records are sorted **by ID as strings** (Python's default string order), NOT numerically. IDs are not zero-padded, so the order is `MM-0, MM-1, MM-10, MM-100, MM-1000, ...`, not `MM-0, MM-1, MM-2, ...`. Then `random.Random(42).sample(sorted_records, 100)` is applied. A numeric sort would select a different set of 100 questions. The sampled IDs and dataset revision are saved in the repo.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python src/load_data.py      # downloads dev data and images at the pinned dataset revision
+```
+
+Set these environment variables (the API key is never stored in the repo): `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION`.
+
+## Run
+
+Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Currently implemented, on the dev examples: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`) and method 3 (`python src/agentic.py medium`). The argument is the reasoning effort (`low`, `medium` or `high`).
+
+## Where things are saved
+
+- `results/<split>/<method>/<effort>.jsonl`: one line per question with the predicted letter, search queries, PMIDs retrieved and cited, and token counts.
+- `results/usage_log.jsonl`: every model call with its tokens and cost, and the source of the running total shown in the terminal.
+- `pubmed_retrieved/<split>/<method>/<question id>.md`: a readable file per question with the search query, the full retrieved abstracts, and which PMIDs the model cited.
+
+## Design notes
+
+**Method 3 writes its first query in the deciding call.** In method 3 the first model call either answers or asks to search and writes the first PubMed query in the same reply, using the same keyword instructions as method 2's query generator (`QUERY_STYLE` in `src/retrieval.py`). This saves one model call per question that searches (1, 2 or 3 model calls for 0, 1 or 2 searches). The trade-off is that method 3's first query is not produced by method 2's separate generator call, so a difference between the two methods can partly come from how the query was written, not only from the agentic decision. Mention this when comparing them. The three methods are drawn side by side in `docs/methods.png` (also `docs/methods.pdf`; rebuild with `python docs/build_figure.py`).

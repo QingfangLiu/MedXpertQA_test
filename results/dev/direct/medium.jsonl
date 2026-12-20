@@ -1,0 +1,5 @@
+{"id": "MM-2000", "method": "direct", "reasoning_effort": "medium", "predicted": "D", "prompt_tokens": 1692, "completion_tokens": 2602, "reasoning_tokens": 2561}
+{"id": "MM-2001", "method": "direct", "reasoning_effort": "medium", "predicted": "B", "prompt_tokens": 455, "completion_tokens": 188, "reasoning_tokens": 171}
+{"id": "MM-2002", "method": "direct", "reasoning_effort": "medium", "predicted": "C", "prompt_tokens": 180, "completion_tokens": 1494, "reasoning_tokens": 1466}
+{"id": "MM-2003", "method": "direct", "reasoning_effort": "medium", "predicted": "A", "prompt_tokens": 901, "completion_tokens": 530, "reasoning_tokens": 512}
+{"id": "MM-2004", "method": "direct", "reasoning_effort": "medium", "predicted": "E", "prompt_tokens": 780, "completion_tokens": 169, "reasoning_tokens": 152}

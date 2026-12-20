@@ -1,0 +1,27 @@
+digraph direct {
+    rankdir=TB;
+    imagepath=".";
+    graph [fontname="Helvetica", labelloc=t, fontsize=20, pad=0.4, nodesep=0.45, ranksep=0.4,
+           label=<<B>Method 1: direct answer</B><BR/> >];
+    node [fontname="Helvetica", fontsize=13, shape=none, margin=0];
+    edge [fontname="Helvetica", fontsize=12, color="#495057"];
+
+    q [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9" BGCOLOR="#FFFFFF" COLOR="#868E96">
+        <TR><TD>Question<BR/>+ all images</TD></TR></TABLE>>];
+
+    t1 [group=g1, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 1</B></FONT></TD></TR>
+        <TR><TD>Answer the question<BR/>(no external evidence)</TD></TR></TABLE>>];
+
+    // exit label that sits on the line near the final box
+    c1 [group=g1, width=0.1, height=0.1, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="white"><TR><TD><FONT COLOR="#495057" POINT-SIZE="12">0 searches (1 LLM call)</FONT></TD></TR></TABLE>>];
+
+    ans [group=g1, margin=0.035, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="10" BGCOLOR="#F1F3F5" COLOR="#868E96">
+        <TR><TD><FONT POINT-SIZE="15">Final answer</FONT></TD></TR></TABLE>>];
+
+    {rank=same; q; t1}
+
+    q -> t1;
+    t1 -> c1 [arrowhead=none, penwidth=2];
+    c1 -> ans [penwidth=2];
+}
