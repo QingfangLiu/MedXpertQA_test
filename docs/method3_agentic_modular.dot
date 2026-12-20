@@ -1,0 +1,76 @@
+digraph agentic_modular {
+    rankdir=TB;
+    imagepath=".";
+    graph [fontname="Helvetica", labelloc=t, fontsize=20, pad=0.4, nodesep=0.3, ranksep=0.4,
+           label=<<B>Method 3 variant: agentic modular retrieval</B><BR/> >];
+    node [fontname="Helvetica", fontsize=13, shape=none, margin=0];
+    edge [fontname="Helvetica", fontsize=12, color="#495057"];
+
+    q [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9" BGCOLOR="#FFFFFF" COLOR="#868E96">
+        <TR><TD>Question<BR/>+ all images</TD></TR></TABLE>>];
+
+    // controller calls (navy header): decide only, never write a query
+    t1 [group=g1, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 1 · Controller</B></FONT></TD></TR>
+        <TR><TD>Decide: answer now,<BR/>or search</TD></TR></TABLE>>];
+
+    // query-writer calls (teal header)
+    w1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#0B7285"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 2 · Query writer</B></FONT></TD></TR>
+        <TR><TD>Write the PubMed query<BR/>(same writer as method 2)</TD></TR></TABLE>>];
+
+    s1 [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF" COLOR="#495057">
+        <TR><TD FIXEDSIZE="TRUE" WIDTH="130" HEIGHT="38"><IMG SRC="pubmed_logo.png" SCALE="TRUE"/></TD></TR>
+        <TR><TD><B>Search 1 of 2</B><BR/>top 3 abstracts</TD></TR></TABLE>>];
+
+    t2 [group=g2, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 3 · Controller</B></FONT></TD></TR>
+        <TR><TD>Read abstracts:<BR/>answer or<BR/>ask for a revision?</TD></TR></TABLE>>];
+
+    w2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#0B7285"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 4 · Query writer</B></FONT></TD></TR>
+        <TR><TD>Write a revised query<BR/>(sees the first query<BR/>and its abstracts)</TD></TR></TABLE>>];
+
+    s2 [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF" COLOR="#495057">
+        <TR><TD FIXEDSIZE="TRUE" WIDTH="130" HEIGHT="38"><IMG SRC="pubmed_logo.png" SCALE="TRUE"/></TD></TR>
+        <TR><TD><B>Search 2 of 2</B><BR/>revised query</TD></TR></TABLE>>];
+
+    t3 [group=g3, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#F8F9FA" COLOR="#868E96">
+        <TR><TD BGCOLOR="#1B2A49"><FONT COLOR="white" POINT-SIZE="11"><B>LLM call 5 · Controller</B></FONT></TD></TR>
+        <TR><TD>must answer now</TD></TR></TABLE>>];
+
+    ans [group=g2, margin=0.035, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="10" BGCOLOR="#F1F3F5" COLOR="#868E96">
+        <TR><TD><FONT POINT-SIZE="15">Final answer (+ cited PMIDs, if any)</FONT></TD></TR></TABLE>>];
+
+    // invisible points on the exits from calls 1 and 5 (p = below the "decides" label, j = where the line turns)
+    node [shape=point, width=0.028, height=0.028, style=filled, penwidth=0, color="#495057", fillcolor="#495057"];
+    p1 [group=g1]; j1 [group=g1]; p3 [group=g3]; j3 [group=g3];
+    node [shape=none, width=0.75, height=0.5, style=""];
+
+    // exit labels that sit on the lines near the final box
+    c1 [width=0.1, height=0.1, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="white"><TR><TD><FONT COLOR="#495057" POINT-SIZE="12">0 searches (1 LLM call)</FONT></TD></TR></TABLE>>];
+    c2 [group=g2, width=0.1, height=0.1, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="white"><TR><TD><FONT COLOR="#495057" POINT-SIZE="12">1 search (3 LLM calls)</FONT></TD></TR></TABLE>>];
+    c3 [width=0.1, height=0.1, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="white"><TR><TD><FONT COLOR="#495057" POINT-SIZE="12">2 searches (5 LLM calls)</FONT></TD></TR></TABLE>>];
+
+    {rank=same; q; t1; w1; s1; t2; w2; s2; t3}
+
+    q -> t1;
+    t1 -> w1 [label=<<B>decides:<BR/>search</B>>, fontcolor="#495057"];
+    w1 -> s1;
+    s1 -> t2;
+    t2 -> w2 [label=<<B>decides:<BR/>revise</B>>, fontcolor="#495057"];
+    w2 -> s2;
+    s2 -> t3 [label=<<B>search<BR/>limit of 2<BR/>reached</B>>, fontcolor="#495057"];
+
+    t1 -> p1 [arrowhead=none, color="#495057", penwidth=2, fontcolor="#495057", fontsize=12, label=<<B>&nbsp;&nbsp;decides: answer</B>>];
+    p1 -> j1 [arrowhead=none, color="#495057", penwidth=2];
+    t2 -> c2 [arrowhead=none, color="#495057", penwidth=2, fontcolor="#495057", fontsize=12, label=<<B>&nbsp;&nbsp;decides: answer</B>>];
+    c2 -> ans [color="#495057", penwidth=2];
+    t3 -> p3 [arrowhead=none, color="#495057", penwidth=2];
+    p3 -> j3 [arrowhead=none, color="#495057", penwidth=2];
+    {rank=same; j1; c1; ans; c3; j3}
+    j1 -> c1 [arrowhead=none, color="#495057", penwidth=2, weight=1];
+    c1 -> ans [color="#495057", penwidth=2, weight=100];
+    ans -> c3 [dir=back, color="#495057", penwidth=2, weight=100];
+    c3 -> j3 [arrowhead=none, color="#495057", penwidth=2, weight=1];
+}
