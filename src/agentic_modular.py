@@ -25,6 +25,8 @@ from prompts import (
     MODULAR_AFTER_SEARCH,
     MODULAR_FIRST,
     MODULAR_REVISE,
+    SYSTEM_MODULAR,
+    SYSTEM_QUERY_WRITER,
 )
 from pubmed import save_retrieval, search_pubmed
 from retrieval import format_evidence, generate_query
@@ -36,13 +38,20 @@ def revise_query(client, row, effort, previous_query, previous_records):
     """One model call (question + images + previous query and abstracts) that returns (new PubMed query, token usage)."""
     content = build_content(row, MODULAR_REVISE)
     content.append({"type": "text", "text": f"Previous query: {previous_query}" + format_evidence(previous_records)})
-    r = call_model(client, [{"role": "user", "content": content}], effort, row["id"], METHOD)
+    messages = [
+        {"role": "system", "content": SYSTEM_QUERY_WRITER},
+        {"role": "user", "content": content},
+    ]
+    r = call_model(client, messages, effort, row["id"], METHOD)
     return json.loads(r.choices[0].message.content)["query"], usage_record(r)
 
 
 def answer_modular(client, row, effort, split):
     """Return (result fields, token usage summed over all model calls) for one question."""
-    messages = [{"role": "user", "content": build_content(row, MODULAR_FIRST)}]
+    messages = [
+        {"role": "system", "content": SYSTEM_MODULAR},
+        {"role": "user", "content": build_content(row, MODULAR_FIRST)},
+    ]
     searches = []  # (query, records) for each search made
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
 

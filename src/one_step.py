@@ -18,7 +18,7 @@ from common import (
     print_cost_summary,
     usage_record,
 )
-from prompts import ONE_STEP_INSTRUCTION
+from prompts import ONE_STEP_INSTRUCTION, SYSTEM_ONE_STEP
 from pubmed import save_retrieval, search_pubmed
 from retrieval import format_evidence, generate_query
 
@@ -28,7 +28,8 @@ def answer_one_step(client, row, effort, split):
     query, query_usage = generate_query(client, row, effort, "one_step")
     records = search_pubmed(query)
     content = build_content(row, ONE_STEP_INSTRUCTION) + [{"type": "text", "text": format_evidence(records)}]
-    r = call_model(client, [{"role": "user", "content": content}], effort, row["id"], "one_step")
+    messages = [{"role": "system", "content": SYSTEM_ONE_STEP}, {"role": "user", "content": content}]
+    r = call_model(client, messages, effort, row["id"], "one_step")
     reply = json.loads(r.choices[0].message.content)
     save_retrieval(split, "one_step", row["id"], [(query, records)], reply["cited_pmids"])
     answer_usage = usage_record(r)

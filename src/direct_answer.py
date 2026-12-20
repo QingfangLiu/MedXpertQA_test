@@ -17,12 +17,15 @@ from common import (
     print_cost_summary,
     usage_record,
 )
-from prompts import DIRECT_INSTRUCTION
+from prompts import DIRECT_INSTRUCTION, SYSTEM_DIRECT
 
 
 def answer_direct(client, row, effort):
     """Return (predicted letter, token usage) for one question."""
-    messages = [{"role": "user", "content": build_content(row, DIRECT_INSTRUCTION)}]
+    messages = [
+        {"role": "system", "content": SYSTEM_DIRECT},
+        {"role": "user", "content": build_content(row, DIRECT_INSTRUCTION)},
+    ]
     r = call_model(client, messages, effort, row["id"], "direct")
     return json.loads(r.choices[0].message.content)["answer"], usage_record(r)
 

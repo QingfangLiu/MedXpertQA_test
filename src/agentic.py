@@ -18,14 +18,17 @@ from common import (
     print_cost_summary,
     usage_record,
 )
-from prompts import AGENTIC_AFTER_LAST_SEARCH, AGENTIC_AFTER_SEARCH, AGENTIC_FIRST, MAX_SEARCHES
+from prompts import AGENTIC_AFTER_LAST_SEARCH, AGENTIC_AFTER_SEARCH, AGENTIC_FIRST, MAX_SEARCHES, SYSTEM_AGENTIC
 from pubmed import save_retrieval, search_pubmed
 from retrieval import format_evidence
 
 
 def answer_agentic(client, row, effort, split):
     """Return (result fields, token usage summed over all model calls) for one question."""
-    messages = [{"role": "user", "content": build_content(row, AGENTIC_FIRST)}]
+    messages = [
+        {"role": "system", "content": SYSTEM_AGENTIC},
+        {"role": "user", "content": build_content(row, AGENTIC_FIRST)},
+    ]
     searches = []  # (query, records) for each search made
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
 

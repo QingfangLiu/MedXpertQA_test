@@ -12,6 +12,30 @@ NUDGE = (
     "if you are confident. "
 )
 
+# ---- System messages: the role of the model in each call ----
+# Every call that answers questions shares one expert identity, so methods differ only in the last sentence.
+
+ROLE_EXPERT = (
+    "You are an expert physician answering difficult multiple-choice medical questions that include images. "
+    "Use both the images and the text."
+)
+SYSTEM_DIRECT = ROLE_EXPERT
+SYSTEM_ONE_STEP = (
+    ROLE_EXPERT + " You are also given PubMed abstracts that may or may not be relevant. Use them only when "
+    "they help, and rely on your own judgment otherwise."
+)
+SYSTEM_AGENTIC = (
+    ROLE_EXPERT + " You can search PubMed. You decide when to search, write the queries, and give the final answer."
+)
+SYSTEM_MODULAR = (
+    ROLE_EXPERT + " You decide whether searching PubMed would help. A search specialist writes the queries for you."
+)
+# Query writers: method 2's query, and the modular variant's first and revised queries.
+SYSTEM_QUERY_WRITER = (
+    "You are a medical literature search specialist. You write short PubMed keyword queries that find "
+    "literature useful for answering clinical questions."
+)
+
 # ---- Shared by methods 2 and 3 and the modular variant ----
 
 # Query-writing guidance, also used in method 3's first prompt.
