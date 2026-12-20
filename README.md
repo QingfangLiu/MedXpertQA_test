@@ -17,7 +17,21 @@ pip install -r requirements.txt
 python src/load_data.py      # downloads dev data and images at the pinned dataset revision
 ```
 
-Set these environment variables (the API key is never stored in the repo): `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION`.
+Set the Azure OpenAI environment variables in the terminal you will run the scripts from (the API key is never stored in the repo):
+
+```bash
+cd ~/MedXpertQA_test
+source .venv/bin/activate
+
+export AZURE_OPENAI_ENDPOINT="https://<your-resource>.openai.azure.com/"
+export AZURE_OPENAI_API_KEY="<your key>"
+export AZURE_OPENAI_DEPLOYMENT="<your deployment name>"
+export AZURE_OPENAI_API_VERSION="2024-02-01"
+```
+
+- Endpoint and key are on the Azure OpenAI resource's "Keys and Endpoint" page in the Azure portal. The deployment name is the name given to the model deployment, which can differ from the model name.
+- `2024-02-01` is the API version that worked in our endpoint test.
+- `export` only lasts for the current terminal session, so repeat it in each new terminal. To avoid retyping, put the four `export` lines in a file outside the repo (for example `~/.medxpertqa_env`) and run `source ~/.medxpertqa_env`.
 
 Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature, seed and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
 
