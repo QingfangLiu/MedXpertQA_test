@@ -19,6 +19,8 @@ python src/load_data.py      # downloads dev data and images at the pinned datas
 
 Set these environment variables (the API key is never stored in the repo): `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION`.
 
+Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature, seed and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
+
 ## Run
 
 Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Currently implemented, on the dev examples: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`) and method 3 (`python src/agentic.py medium`). The argument is the reasoning effort (`low`, `medium` or `high`).
