@@ -38,3 +38,8 @@
 {"time": "2026-12-20T16:29:16", "method": "agentic_modular", "id": "MM-2002", "reasoning_effort": "medium", "prompt_tokens": 243, "completion_tokens": 318, "reasoning_tokens": 291, "cost_usd": 0.010755}
 {"time": "2026-12-20T16:29:22", "method": "agentic_modular", "id": "MM-2003", "reasoning_effort": "medium", "prompt_tokens": 964, "completion_tokens": 539, "reasoning_tokens": 512, "cost_usd": 0.02099}
 {"time": "2026-12-20T16:29:25", "method": "agentic_modular", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 843, "completion_tokens": 136, "reasoning_tokens": 104, "cost_usd": 0.008295}
+{"time": "2026-12-20T16:51:45", "method": "agentic", "id": "MM-2000", "reasoning_effort": "medium", "prompt_tokens": 1860, "completion_tokens": 1103, "reasoning_tokens": 1024, "cost_usd": 0.04239}
+{"time": "2026-12-20T16:51:49", "method": "agentic", "id": "MM-2001", "reasoning_effort": "medium", "prompt_tokens": 623, "completion_tokens": 294, "reasoning_tokens": 232, "cost_usd": 0.011935}
+{"time": "2026-12-20T16:51:57", "method": "agentic", "id": "MM-2002", "reasoning_effort": "medium", "prompt_tokens": 348, "completion_tokens": 575, "reasoning_tokens": 512, "cost_usd": 0.01899}
+{"time": "2026-12-20T16:52:04", "method": "agentic", "id": "MM-2003", "reasoning_effort": "medium", "prompt_tokens": 1069, "completion_tokens": 586, "reasoning_tokens": 512, "cost_usd": 0.022925}
+{"time": "2026-12-20T16:52:11", "method": "agentic", "id": "MM-2004", "reasoning_effort": "medium", "prompt_tokens": 948, "completion_tokens": 383, "reasoning_tokens": 311, "cost_usd": 0.01623}
