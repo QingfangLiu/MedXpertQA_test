@@ -6,7 +6,7 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 ## IMPORTANT: sampling order for the 100 test questions
 
-The test records are sorted **by ID as strings** (Python's default string order), NOT numerically. IDs are not zero-padded, so the order is `MM-0, MM-1, MM-10, MM-100, MM-1000, ...`, not `MM-0, MM-1, MM-2, ...`. Then `random.Random(42).sample(sorted_records, 100)` is applied. A numeric sort would select a different set of 100 questions. The sampled IDs and dataset revision are saved in the repo.
+The test records are sorted **by ID as strings** (Python's default string order), NOT numerically. IDs are not zero-padded, so the order is `MM-0, MM-1, MM-10, MM-100, MM-1000, ...`, not `MM-0, MM-1, MM-2, ...`. Then `random.Random(42).sample(sorted_records, 100)` is applied. A numeric sort would select a different set of 100 questions. The sampled IDs, seed and dataset revision are saved in `test_sample.json` at the repo root.
 
 ## Setup
 
@@ -14,8 +14,10 @@ The test records are sorted **by ID as strings** (Python's default string order)
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python src/load_data.py      # downloads dev data and images at the pinned dataset revision
+python src/load_data.py      # downloads dev and test data and images at the pinned dataset revision, and samples the 100 test questions
 ```
+
+`load_data.py` writes `data/test.jsonl` with the 100 sampled questions **without labels**, which is what the methods read. Their labels go to `data/test_labels.jsonl`, which no run script reads, so the labels stay unopened until the predictions are saved. It also writes `test_sample.json` (tracked by git) with the sampled IDs, seed and dataset revision.
 
 Set the Azure OpenAI environment variables in the terminal you will run the scripts from (the API key is never stored in the repo):
 
@@ -37,7 +39,7 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 
 ## Run
 
-Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Currently implemented, on the dev examples: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`) method 3 (`python src/agentic.py medium`) and the method 3 variant `agentic_modular` (`python src/agentic_modular.py medium`). The first argument is the reasoning effort (`low`, `medium` or `high`); the optional second argument is the data split (`dev` by default).
+Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Implemented: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`), method 3 (`python src/agentic.py medium`) and the method 3 variant `agentic_modular` (`python src/agentic_modular.py medium`). The first argument is the reasoning effort (`low`, `medium` or `high`); the optional second argument is the data split (`dev` by default). For the 100 test questions add `test`, for example `python src/direct_answer.py medium test`. On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
 
 ## Where things are saved
 
@@ -55,6 +57,6 @@ Work in progress. Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/`
 
 **Method 3 writes its first query in the deciding call.** In method 3 the first model call either answers or asks to search and writes the first PubMed query in the same reply, using the same keyword instructions as method 2's query generator (`QUERY_STYLE` in `src/retrieval.py`). This saves one model call per question that searches (1, 2 or 3 model calls for 0, 1 or 2 searches). The trade-off is that method 3's first query is not produced by method 2's separate generator call, so a difference between the two methods can partly come from how the query was written, not only from the agentic decision. Mention this when comparing them.
 
-**`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2" and removes the caveat above, at the cost of more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`. Neither method has a system message yet.
+**`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2" and removes the caveat above, at the cost of more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`.
 
 The three methods are drawn side by side in `docs/methods.png` (also `docs/methods.pdf`; rebuild with `python docs/build_figure.py`).
