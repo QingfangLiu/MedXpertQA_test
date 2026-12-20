@@ -1,8 +1,9 @@
 """Method 3: agentic retrieval. The model decides whether to search, answer, or revise its query after
 reading the results, with at most MAX_SEARCHES PubMed searches per question.
 
-Usage: python src/agentic.py [reasoning_effort]   (default: medium)
-Reads data/dev.jsonl, writes results/dev/agentic/<effort>.jsonl.
+Usage: python src/agentic.py [reasoning_effort] [split]   (defaults: medium, dev)
+Reads data/<split>.jsonl, writes results/<split>/agentic/<effort>.jsonl.
+On the test split, labels and accuracy are not printed.
 """
 import json
 import sys
@@ -79,26 +80,31 @@ def answer_agentic(client, row, effort, split):
 
 def main():
     effort = sys.argv[1] if len(sys.argv) > 1 else "medium"
-    out_path = RESULTS_DIR / "dev" / "agentic" / f"{effort}.jsonl"
+    split = sys.argv[2] if len(sys.argv) > 2 else "dev"
+    out_path = RESULTS_DIR / split / "agentic" / f"{effort}.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     client = make_client()
-    rows = load_rows("dev")
+    rows = load_rows(split)
     correct = 0
     run_cost = 0
     with open(out_path, "w") as out:
         for row in rows:
-            result, usage = answer_agentic(client, row, effort, "dev")
+            result, usage = answer_agentic(client, row, effort, split)
             record = {"id": row["id"], "method": "agentic", "reasoning_effort": effort, **result, **usage}
             out.write(json.dumps(record) + "\n")
-            correct += result["predicted"] == row["label"]
             run_cost += cost_usd(usage)
-            print(row["id"], "predicted:", result["predicted"], "label:", row["label"], f"${cost_usd(usage):.4f}", f"searches: {len(result['search_queries'])}")
+            if split == "dev":
+                correct += result["predicted"] == row["label"]
+                print(row["id"], "predicted:", result["predicted"], "label:", row["label"], f"${cost_usd(usage):.4f}", f"searches: {len(result['search_queries'])}")
+            else:
+                print(row["id"], "predicted:", result["predicted"], f"${cost_usd(usage):.4f}", f"searches: {len(result['search_queries'])}")
             for query in result["search_queries"]:
                 print("   query:", query)
             print("   retrieved:", result["pmids_retrieved"], "cited:", result["pmids_cited"])
 
-    print(f"dev accuracy ({effort}): {correct}/{len(rows)}")
+    if split == "dev":
+        print(f"dev accuracy ({effort}): {correct}/{len(rows)}")
     print_cost_summary(run_cost)
 
 
