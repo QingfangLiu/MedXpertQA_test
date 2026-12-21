@@ -4,9 +4,13 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 ![The three methods side by side: direct answer, one-step PubMed retrieval, agentic PubMed retrieval](docs/methods.png)
 
-## IMPORTANT: sampling order for the 100 test questions
+## Data
 
-The test records are sorted **by ID as strings** (Python's default string order), NOT numerically. IDs are not zero-padded, so the order is `MM-0, MM-1, MM-10, MM-100, MM-1000, ...`, not `MM-0, MM-1, MM-2, ...`. Then `random.Random(42).sample(sorted_records, 100)` is applied. A numeric sort would select a different set of 100 questions. The sampled IDs, seed and dataset revision are saved in `test_sample.json` at the repo root.
+- **Source:** MedXpertQA-MM at a pinned dataset revision, with a dev split and a test split.
+- **Test set:** 100 questions sampled with a fixed seed (42). The sampled IDs, seed and dataset revision are recorded in `test_sample.json` (tracked by git).
+- **Labels:** the methods read `data/test.jsonl`, which has no labels. The labels are in `data/test_labels.jsonl`, which no run script reads, so they stay unopened until the predictions are saved.
+
+**IMPORTANT:** before sampling, the test records are sorted by ID **as strings**, not numerically. A numeric sort would select a different 100 questions.
 
 ## Setup
 
@@ -14,10 +18,8 @@ The test records are sorted **by ID as strings** (Python's default string order)
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python src/load_data.py      # downloads dev and test data and images at the pinned dataset revision, and samples the 100 test questions
+python src/load_data.py      # downloads the data and images, and samples the 100 test questions
 ```
-
-`load_data.py` writes `data/test.jsonl` with the 100 sampled questions **without labels**, which is what the methods read. Their labels go to `data/test_labels.jsonl`, which no run script reads, so the labels stay unopened until the predictions are saved. It also writes `test_sample.json` (tracked by git) with the sampled IDs, seed and dataset revision.
 
 Set the Azure OpenAI environment variables in the terminal you will run the scripts from (the API key is never stored in the repo):
 
@@ -31,9 +33,8 @@ export AZURE_OPENAI_DEPLOYMENT="<your deployment name>"
 export AZURE_OPENAI_API_VERSION="2024-02-01"
 ```
 
-- Endpoint and key are on the Azure OpenAI resource's "Keys and Endpoint" page in the Azure portal. The deployment name is the name given to the model deployment, which can differ from the model name.
-- `2024-02-01` is the API version that worked in our endpoint test.
-- `export` only lasts for the current terminal session, so repeat it in each new terminal. To avoid retyping, put the four `export` lines in a file outside the repo (for example `~/.medxpertqa_env`) and run `source ~/.medxpertqa_env`.
+- Endpoint and key are on the Azure resource's "Keys and Endpoint" page. The deployment name is the one given to the model deployment. `2024-02-01` is the API version that worked in our endpoint test.
+- `export` lasts only for the current terminal. To avoid retyping, keep the four lines in a file outside the repo (for example `~/.medxpertqa_env`) and `source` it.
 
 Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature, seed and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
 
