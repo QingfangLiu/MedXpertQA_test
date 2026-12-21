@@ -35,8 +35,8 @@ METHOD = "agentic_modular"
 
 
 def revise_query(client, row, effort, previous_query, previous_records):
-    """One model call (question + images + previous query and abstracts) that returns (new PubMed query, token usage)."""
-    content = build_content(row, MODULAR_REVISE)
+    """One model call (question without answer choices + images + previous query and abstracts) that returns (new PubMed query, token usage)."""
+    content = build_content(row, MODULAR_REVISE, with_options=False)
     content.append({"type": "text", "text": f"Previous query: {previous_query}" + format_evidence(previous_records)})
     messages = [
         {"role": "system", "content": SYSTEM_QUERY_WRITER},

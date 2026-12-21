@@ -6,10 +6,10 @@ from prompts import QUERY_INSTRUCTION, SYSTEM_QUERY_WRITER
 
 
 def generate_query(client, row, effort, method):
-    """One model call (question + images) that returns (PubMed query, token usage)."""
+    """One model call (question without answer choices + images) that returns (PubMed query, token usage)."""
     messages = [
         {"role": "system", "content": SYSTEM_QUERY_WRITER},
-        {"role": "user", "content": build_content(row, QUERY_INSTRUCTION)},
+        {"role": "user", "content": build_content(row, QUERY_INSTRUCTION, with_options=False)},
     ]
     r = call_model(client, messages, effort, row["id"], method)
     return json.loads(r.choices[0].message.content)["query"], usage_record(r)

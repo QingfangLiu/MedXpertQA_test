@@ -47,9 +47,10 @@ def image_part(filename):
     return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}
 
 
-def build_content(row, instruction):
-    """Instruction + question text, followed by all of the question's images."""
-    content = [{"type": "text", "text": instruction + row["question"]}]
+def build_content(row, instruction, with_options=True):
+    """Instruction + question text, followed by all of the question's images. with_options=False drops the answer choices."""
+    question = row["question"] if with_options else row["question"].split("\nAnswer Choices:")[0]
+    content = [{"type": "text", "text": instruction + question}]
     content += [image_part(name) for name in row["images"]]
     return content
 
