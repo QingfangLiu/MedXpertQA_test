@@ -19,6 +19,7 @@ pip install -r requirements.txt
 - **Source:** MedXpertQA-MM at a pinned dataset revision, with a dev split and a test split.
 - **Test set:** 100 questions sampled with a fixed seed (42). The sampled IDs, seed and dataset revision are recorded in `test_sample.json` (tracked by git).
 - **Labels:** the methods read `data/test.jsonl`, which has no labels. The labels are in `data/test_labels.jsonl`, which no run script reads, so they stay unopened until the predictions are saved.
+- **Reproducing `data/`:** it is not tracked by git; the command below rebuilds it from the pinned revision and the fixed seed.
 
 **IMPORTANT:** before sampling, the test records are sorted by ID **as strings**, not numerically. A numeric sort would select a different 100 questions.
 
