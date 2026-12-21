@@ -56,8 +56,8 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 ### Main code and how to run
 
 ```bash
-# python src/<script>.py [effort] [split]
-#   effort: low | medium (default) | high      split: dev (default) | test
+# python src/<script>.py [effort] [split] [resume]
+#   effort: low | medium (default) | high      split: dev (default) | test      resume: continue an interrupted run
 
 # Method 1: direct answer
 python src/direct_answer.py medium           # dev split
@@ -77,6 +77,9 @@ python src/agentic_modular.py medium test
 ```
 
 On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
+
+- **Resume after a crash:** add `resume` as a third argument (for example `python src/agentic.py medium test resume`). The script skips the questions already in the output file and appends the rest. Without `resume`, the output file is overwritten.
+- **Content filter:** if Azure's content filter rejects a question's image (`content_policy_violation`), the question is written with `"predicted": null, "skipped": "content_policy_violation"` and the run moves on. Any other error still stops the run.
 
 ## Where things are saved
 

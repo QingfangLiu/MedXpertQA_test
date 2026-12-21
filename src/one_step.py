@@ -1,12 +1,16 @@
 """Method 2: one-step retrieval. The model writes one PubMed query, we retrieve up to 3 abstracts,
 and the model answers with the question, images and abstracts.
 
-Usage: python src/one_step.py [reasoning_effort] [split]   (defaults: medium, dev)
+Usage: python src/one_step.py [reasoning_effort] [split] [resume]   (defaults: medium, dev)
 Reads data/<split>.jsonl, writes results/<split>/one_step/<effort>.jsonl.
+With "resume", questions already in the output file are skipped and new results are appended.
+Questions rejected by the content filter are recorded with predicted null and skipped.
 On the test split, labels and accuracy are not printed.
 """
 import json
 import sys
+
+from openai import BadRequestError
 
 from common import (
     RESULTS_DIR,
@@ -50,11 +54,22 @@ def main():
 
     client = make_client()
     rows = load_rows(split)
+    resume = len(sys.argv) > 3 and sys.argv[3] == "resume"
+    done = {json.loads(line)["id"] for line in open(out_path)} if resume else set()
     correct = 0
     run_cost = 0
-    with open(out_path, "w") as out:
+    with open(out_path, "a" if resume else "w") as out:
         for row in rows:
-            result, usage = answer_one_step(client, row, effort, split)
+            if row["id"] in done:
+                continue
+            try:
+                result, usage = answer_one_step(client, row, effort, split)
+            except BadRequestError as e:
+                if e.code != "content_policy_violation":
+                    raise
+                out.write(json.dumps({"id": row["id"], "method": "one_step", "reasoning_effort": effort, "predicted": None, "skipped": e.code}) + "\n")
+                print(row["id"], "skipped:", e.code)
+                continue
             record = {"id": row["id"], "method": "one_step", "reasoning_effort": effort, **result, **usage}
             out.write(json.dumps(record) + "\n")
             run_cost += cost_usd(usage)
