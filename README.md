@@ -56,8 +56,9 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 ### Main code and how to run
 
 ```bash
-# python src/<script>.py [effort] [split] [resume]
-#   effort: low | medium (default) | high      split: dev (default) | test      resume: continue an interrupted run
+# python src/<script>.py [effort] [split] [run] [resume]
+#   effort: low | medium (default) | high      split: dev (default) | test
+#   run: a number such as 1, for a repeat run saved under its own name (e.g. direct-1)      resume: continue an interrupted run
 
 # Method 1: direct answer
 python src/direct_answer.py medium           # dev split
@@ -78,7 +79,8 @@ python src/agentic_modular.py medium test
 
 On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
 
-- **Resume after a crash:** add `resume` as a third argument (for example `python src/agentic.py medium test resume`). The script skips the questions already in the output file and appends the rest. Without `resume`, the output file is overwritten.
+- **Repeat runs:** add a run number after the split (for example `python src/agentic.py medium test 1`). The run is saved as its own method, `agentic-1`: predictions in `results/test/agentic-1/medium.jsonl`, abstracts in `pubmed_retrieved/test/agentic-1/`, and `agentic-1` in the `method` field and the usage log. Earlier runs are never overwritten. Without a number the scripts behave as before.
+- **Resume after a crash:** add `resume` as an extra argument (for example `python src/agentic.py medium test 1 resume`). The script skips the questions already in the output file and appends the rest. Without `resume`, the output file is overwritten.
 - **Content filter:** if Azure's content filter rejects a question's image (`content_policy_violation`), the question is written with `"predicted": null, "skipped": "content_policy_violation"` and the run moves on. Any other error still stops the run.
 
 ## Where things are saved

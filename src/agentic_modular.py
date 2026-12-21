@@ -2,8 +2,9 @@
 but never writes a query. Queries come from method 2's generate_query (first query) and revise_query (second),
 with at most MAX_SEARCHES PubMed searches per question.
 
-Usage: python src/agentic_modular.py [reasoning_effort] [split] [resume]   (defaults: medium, dev)
+Usage: python src/agentic_modular.py [reasoning_effort] [split] [run] [resume]   (defaults: medium, dev)
 Reads data/<split>.jsonl, writes results/<split>/agentic_modular/<effort>.jsonl.
+With a run number (e.g. 1), the method is named agentic_modular-1 and results go to results/<split>/agentic_modular-1/, so repeat runs never overwrite earlier ones.
 With "resume", questions already in the output file are skipped and new results are appended.
 Questions rejected by the content filter are recorded with predicted null and skipped.
 On the test split, labels and accuracy are not printed.
@@ -38,7 +39,7 @@ from retrieval import format_evidence, generate_query
 METHOD = "agentic_modular"
 
 
-def revise_query(client, row, effort, previous_query, previous_records):
+def revise_query(client, row, effort, method, previous_query, previous_records):
     """One model call (question without answer choices + images + previous query and abstracts) that returns (new PubMed query, token usage)."""
     content = build_content(row, MODULAR_REVISE, with_options=False)
     content.append({"type": "text", "text": f"Previous query: {previous_query}" + format_evidence(previous_records)})
@@ -46,11 +47,11 @@ def revise_query(client, row, effort, previous_query, previous_records):
         {"role": "system", "content": SYSTEM_QUERY_WRITER},
         {"role": "user", "content": content},
     ]
-    r = call_model(client, messages, effort, row["id"], METHOD)
+    r = call_model(client, messages, effort, row["id"], method)
     return json.loads(r.choices[0].message.content)["query"], usage_record(r)
 
 
-def answer_modular(client, row, effort, split):
+def answer_modular(client, row, effort, split, method):
     """Return (result fields, token usage summed over all model calls) for one question."""
     messages = [
         {"role": "system", "content": SYSTEM_MODULAR},
@@ -60,7 +61,7 @@ def answer_modular(client, row, effort, split):
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
 
     for turn in range(MAX_SEARCHES + 1):
-        r = call_model(client, messages, effort, row["id"], METHOD)
+        r = call_model(client, messages, effort, row["id"], method)
         usage = {k: usage[k] + v for k, v in usage_record(r).items()}
         text = r.choices[0].message.content
         reply = json.loads(text)
@@ -70,9 +71,9 @@ def answer_modular(client, row, effort, split):
             break
 
         if searches:
-            query, query_usage = revise_query(client, row, effort, *searches[-1])
+            query, query_usage = revise_query(client, row, effort, method, *searches[-1])
         else:
-            query, query_usage = generate_query(client, row, effort, METHOD)
+            query, query_usage = generate_query(client, row, effort, method)
         usage = {k: usage[k] + v for k, v in query_usage.items()}
         records = search_pubmed(query)
         searches.append((query, records))
@@ -84,7 +85,7 @@ def answer_modular(client, row, effort, split):
             {"role": "user", "content": note + format_evidence(records)},
         ]
 
-    save_retrieval(split, METHOD, row["id"], searches, reply["cited_pmids"])
+    save_retrieval(split, method, row["id"], searches, reply["cited_pmids"])
     result = {
         "predicted": reply["answer"],
         "first_reason": first_reason,
@@ -98,12 +99,14 @@ def answer_modular(client, row, effort, split):
 def main():
     effort = sys.argv[1] if len(sys.argv) > 1 else "medium"
     split = sys.argv[2] if len(sys.argv) > 2 else "dev"
-    out_path = RESULTS_DIR / split / METHOD / f"{effort}.jsonl"
+    resume = "resume" in sys.argv[3:]
+    run = [a for a in sys.argv[3:] if a != "resume"]
+    method = f"{METHOD}-{run[0]}" if run else METHOD  # a run number gives a separate method name, e.g. agentic_modular-1
+    out_path = RESULTS_DIR / split / method / f"{effort}.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     client = make_client()
     rows = load_rows(split)
-    resume = len(sys.argv) > 3 and sys.argv[3] == "resume"
     done = {json.loads(line)["id"] for line in open(out_path)} if resume else set()
     correct = 0
     run_cost = 0
@@ -112,14 +115,14 @@ def main():
             if row["id"] in done:
                 continue
             try:
-                result, usage = answer_modular(client, row, effort, split)
+                result, usage = answer_modular(client, row, effort, split, method)
             except BadRequestError as e:
                 if e.code != "content_policy_violation":
                     raise
-                out.write(json.dumps({"id": row["id"], "method": METHOD, "reasoning_effort": effort, "predicted": None, "skipped": e.code}) + "\n")
+                out.write(json.dumps({"id": row["id"], "method": method, "reasoning_effort": effort, "predicted": None, "skipped": e.code}) + "\n")
                 print(row["id"], "skipped:", e.code)
                 continue
-            record = {"id": row["id"], "method": METHOD, "reasoning_effort": effort, **result, **usage}
+            record = {"id": row["id"], "method": method, "reasoning_effort": effort, **result, **usage}
             out.write(json.dumps(record) + "\n")
             run_cost += cost_usd(usage)
             if split == "dev":

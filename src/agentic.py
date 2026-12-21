@@ -1,8 +1,9 @@
 """Method 3: agentic retrieval. The model decides whether to search, answer, or revise its query after
 reading the results, with at most MAX_SEARCHES PubMed searches per question.
 
-Usage: python src/agentic.py [reasoning_effort] [split] [resume]   (defaults: medium, dev)
+Usage: python src/agentic.py [reasoning_effort] [split] [run] [resume]   (defaults: medium, dev)
 Reads data/<split>.jsonl, writes results/<split>/agentic/<effort>.jsonl.
+With a run number (e.g. 1), the method is named agentic-1 and results go to results/<split>/agentic-1/, so repeat runs never overwrite earlier ones.
 With "resume", questions already in the output file are skipped and new results are appended.
 Questions rejected by the content filter are recorded with predicted null and skipped.
 On the test split, labels and accuracy are not printed.
@@ -27,7 +28,7 @@ from pubmed import save_retrieval, search_pubmed
 from retrieval import format_evidence
 
 
-def answer_agentic(client, row, effort, split):
+def answer_agentic(client, row, effort, split, method):
     """Return (result fields, token usage summed over all model calls) for one question."""
     messages = [
         {"role": "system", "content": SYSTEM_AGENTIC},
@@ -37,7 +38,7 @@ def answer_agentic(client, row, effort, split):
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
 
     for turn in range(MAX_SEARCHES + 1):
-        r = call_model(client, messages, effort, row["id"], "agentic")
+        r = call_model(client, messages, effort, row["id"], method)
         usage = {k: usage[k] + v for k, v in usage_record(r).items()}
         text = r.choices[0].message.content
         reply = json.loads(text)
@@ -57,7 +58,7 @@ def answer_agentic(client, row, effort, split):
             {"role": "user", "content": note + format_evidence(records)},
         ]
 
-    save_retrieval(split, "agentic", row["id"], searches, reply["cited_pmids"])
+    save_retrieval(split, method, row["id"], searches, reply["cited_pmids"])
     result = {
         "predicted": reply["answer"],
         "first_reason": first_reason,
@@ -71,12 +72,14 @@ def answer_agentic(client, row, effort, split):
 def main():
     effort = sys.argv[1] if len(sys.argv) > 1 else "medium"
     split = sys.argv[2] if len(sys.argv) > 2 else "dev"
-    out_path = RESULTS_DIR / split / "agentic" / f"{effort}.jsonl"
+    resume = "resume" in sys.argv[3:]
+    run = [a for a in sys.argv[3:] if a != "resume"]
+    method = f"agentic-{run[0]}" if run else "agentic"  # a run number gives a separate method name, e.g. agentic-1
+    out_path = RESULTS_DIR / split / method / f"{effort}.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     client = make_client()
     rows = load_rows(split)
-    resume = len(sys.argv) > 3 and sys.argv[3] == "resume"
     done = {json.loads(line)["id"] for line in open(out_path)} if resume else set()
     correct = 0
     run_cost = 0
@@ -85,14 +88,14 @@ def main():
             if row["id"] in done:
                 continue
             try:
-                result, usage = answer_agentic(client, row, effort, split)
+                result, usage = answer_agentic(client, row, effort, split, method)
             except BadRequestError as e:
                 if e.code != "content_policy_violation":
                     raise
-                out.write(json.dumps({"id": row["id"], "method": "agentic", "reasoning_effort": effort, "predicted": None, "skipped": e.code}) + "\n")
+                out.write(json.dumps({"id": row["id"], "method": method, "reasoning_effort": effort, "predicted": None, "skipped": e.code}) + "\n")
                 print(row["id"], "skipped:", e.code)
                 continue
-            record = {"id": row["id"], "method": "agentic", "reasoning_effort": effort, **result, **usage}
+            record = {"id": row["id"], "method": method, "reasoning_effort": effort, **result, **usage}
             out.write(json.dumps(record) + "\n")
             run_cost += cost_usd(usage)
             if split == "dev":
