@@ -4,7 +4,17 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 ![The three methods side by side: direct answer, one-step PubMed retrieval, agentic PubMed retrieval](docs/methods.png)
 
-## Data
+## How to run the experiment
+
+### Python packages
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Data
 
 - **Source:** MedXpertQA-MM at a pinned dataset revision, with a dev split and a test split.
 - **Test set:** 100 questions sampled with a fixed seed (42). The sampled IDs, seed and dataset revision are recorded in `test_sample.json` (tracked by git).
@@ -12,21 +22,15 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 **IMPORTANT:** before sampling, the test records are sorted by ID **as strings**, not numerically. A numeric sort would select a different 100 questions.
 
-## Setup
-
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 python src/load_data.py      # downloads the data and images, and samples the 100 test questions
 ```
+
+### Azure OpenAI environment
 
 Set the Azure OpenAI environment variables in the terminal you will run the scripts from (the API key is never stored in the repo):
 
 ```bash
-cd ~/MedXpertQA_test
-source .venv/bin/activate
-
 export AZURE_OPENAI_ENDPOINT="https://<your-resource>.openai.azure.com/"
 export AZURE_OPENAI_API_KEY="<your key>"
 export AZURE_OPENAI_DEPLOYMENT="<your deployment name>"
@@ -36,15 +40,13 @@ export AZURE_OPENAI_API_VERSION="2024-02-01"
 - Endpoint and key are on the Azure resource's "Keys and Endpoint" page. The deployment name is the one given to the model deployment. `2024-02-01` is the API version that worked in our endpoint test.
 - `export` lasts only for the current terminal. To avoid retyping, keep the four lines in a file outside the repo (for example `~/.medxpertqa_env`) and `source` it.
 
-Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature, seed and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
+Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
 
-## Run
-
-Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Implemented: method 1, method 2, method 3 and the method 3 variant `agentic_modular`. Each script takes the reasoning effort as the first argument and, optionally, the data split as the second (`dev` by default; use `test` for the 100 test questions).
+### Main code and how to run
 
 ```bash
-# python src/<script>.py <effort> [split]
-#   effort: low | medium | high      split: dev (default) | test
+# python src/<script>.py [effort] [split]
+#   effort: low | medium (default) | high      split: dev (default) | test
 
 # Method 1: direct answer
 python src/direct_answer.py medium           # dev split
@@ -61,14 +63,9 @@ python src/agentic.py medium test
 # Method 3 variant: agentic_modular
 python src/agentic_modular.py medium
 python src/agentic_modular.py medium test
-
-# First-call check (dev MM-2000): python first_call_test/first_call_test.py [N] [effort]
-python first_call_test/first_call_test.py 10 medium
 ```
 
 On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
-
-`first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
 
 ## Where things are saved
 
@@ -76,10 +73,17 @@ On the test split the scripts print no labels or accuracy, and predictions go to
 - `results/usage_log.jsonl`: every model call with its tokens and cost, and the source of the running total shown in the terminal.
 - `pubmed_retrieved/<split>/<method>/<question id>.md`: a readable file per question with the search query, the full retrieved abstracts, and which PMIDs the model cited.
 
+## First-call check
+
+`first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
+
+```bash
+# python first_call_test/first_call_test.py [N] [effort]
+python first_call_test/first_call_test.py 10 medium
+```
+
 ## Design notes
 
-**All prompts are in `src/prompts.py`**, grouped by method (shared, method 1, method 2, method 3, `agentic_modular`). Edit wording there, not in the method scripts.
-
-**Every model call has a system message giving the model's role.** The calls that answer questions share one expert-physician core (`ROLE_EXPERT`) and differ only in the last sentence: method 1 (direct), method 2's answer call (abstracts may be irrelevant), method 3 (can search, writes its own queries) and the `agentic_modular` controller (decides whether to search, queries written elsewhere). The query-writing calls (method 2's query, and the variant's first and revised queries) share one search-specialist role (`SYSTEM_QUERY_WRITER`). The role texts say nothing about when to search.
+**Every model call has a system message giving the model's role** (in `src/prompts.py`). The calls that answer questions share one expert-physician core (`ROLE_EXPERT`) and differ only in the last sentence: method 1 (direct), method 2's answer call (abstracts may be irrelevant), method 3 (can search, writes its own queries) and the `agentic_modular` controller (decides whether to search, queries written elsewhere). The query-writing calls (method 2's query, and the variant's first and revised queries) share one search-specialist role (`SYSTEM_QUERY_WRITER`). The role texts say nothing about when to search.
 
 **`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2"; the cost is more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`.

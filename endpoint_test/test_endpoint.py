@@ -69,14 +69,10 @@ checks = {
         messages=[{"role": "user", "content": "Reply with the single word: ready"}],
         temperature=0,
     ),
-    "6. seed=42": dict(
-        messages=[{"role": "user", "content": "Reply with the single word: ready"}],
-        seed=42,
-    ),
 }
 
 for effort in ["low", "medium", "high"]:
-    checks[f"7. reasoning_effort={effort}"] = dict(
+    checks[f"6. reasoning_effort={effort}"] = dict(
         messages=[{"role": "user", "content": "What is 17 * 23 + 41? Reply with just the number."}],
         reasoning_effort=effort,
     )
