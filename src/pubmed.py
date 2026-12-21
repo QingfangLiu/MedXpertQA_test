@@ -1,6 +1,7 @@
 """PubMed search through NCBI E-utilities, shared by methods 2 and 3.
 
-search_pubmed(query) returns up to 3 {pmid, title, abstract} records.
+search_pubmed(query) returns up to 3 {pmid, title, abstract} records. Each NCBI request is tried up to
+ATTEMPTS times before the error is raised.
 save_retrieval(...) writes what was retrieved for one question to pubmed_retrieved/<split>/<method>/<id>.md.
 """
 import time
@@ -13,13 +14,22 @@ BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 TOOL = "medxpertqa_take_home"
 RETRIEVED_DIR = Path(__file__).parent.parent / "pubmed_retrieved"
 SECONDS_BETWEEN_REQUESTS = 0.4  # NCBI allows about 3 requests per second without an API key
+ATTEMPTS = 3  # NCBI sometimes returns a transient error (e.g. HTTP 400) that works on a second try
+SECONDS_BETWEEN_ATTEMPTS = 3
 
 
 def _get(endpoint, **params):
-    time.sleep(SECONDS_BETWEEN_REQUESTS)
-    r = requests.get(BASE_URL + endpoint, params={"tool": TOOL, **params}, timeout=30)
-    r.raise_for_status()
-    return r
+    for attempt in range(1, ATTEMPTS + 1):
+        time.sleep(SECONDS_BETWEEN_REQUESTS)
+        try:
+            r = requests.get(BASE_URL + endpoint, params={"tool": TOOL, **params}, timeout=30)
+            r.raise_for_status()
+            return r
+        except requests.RequestException as e:
+            if attempt == ATTEMPTS:
+                raise
+            print(f"   PubMed request failed ({e}); retrying ({attempt}/{ATTEMPTS - 1})")
+            time.sleep(SECONDS_BETWEEN_ATTEMPTS)
 
 
 def _fetch_records(pmids):
