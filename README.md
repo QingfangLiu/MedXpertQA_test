@@ -41,6 +41,8 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 
 Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Implemented: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`), method 3 (`python src/agentic.py medium`) and the method 3 variant `agentic_modular` (`python src/agentic_modular.py medium`). The first argument is the reasoning effort (`low`, `medium` or `high`); the optional second argument is the data split (`dev` by default). For the 100 test questions add `test`, for example `python src/direct_answer.py medium test`. On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
 
+`first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
+
 ## Where things are saved
 
 - `results/<split>/<method>/<effort>.jsonl`: one line per question with the predicted letter, search queries, PMIDs retrieved and cited, and token counts.
