@@ -39,7 +39,33 @@ Before running the full experiment, check the endpoint with `python endpoint_tes
 
 ## Run
 
-Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Implemented: method 1 (`python src/direct_answer.py medium`), method 2 (`python src/one_step.py medium`), method 3 (`python src/agentic.py medium`) and the method 3 variant `agentic_modular` (`python src/agentic_modular.py medium`). The first argument is the reasoning effort (`low`, `medium` or `high`); the optional second argument is the data split (`dev` by default). For the 100 test questions add `test`, for example `python src/direct_answer.py medium test`. On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
+Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo root. Implemented: method 1, method 2, method 3 and the method 3 variant `agentic_modular`. Each script takes the reasoning effort as the first argument and, optionally, the data split as the second (`dev` by default; use `test` for the 100 test questions).
+
+```bash
+# python src/<script>.py <effort> [split]
+#   effort: low | medium | high      split: dev (default) | test
+
+# Method 1: direct answer
+python src/direct_answer.py medium           # dev split
+python src/direct_answer.py medium test      # the 100 test questions
+
+# Method 2: one-step PubMed retrieval
+python src/one_step.py medium
+python src/one_step.py medium test
+
+# Method 3: agentic PubMed retrieval
+python src/agentic.py medium
+python src/agentic.py medium test
+
+# Method 3 variant: agentic_modular
+python src/agentic_modular.py medium
+python src/agentic_modular.py medium test
+
+# First-call check (dev MM-2000): python first_call_test/first_call_test.py [N] [effort]
+python first_call_test/first_call_test.py 10 medium
+```
+
+On the test split the scripts print no labels or accuracy, and predictions go to `results/test/<method>/<effort>.jsonl`.
 
 `first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
 
@@ -60,5 +86,3 @@ Code is in `src/`; `data/`, `results/` and `pubmed_retrieved/` are at the repo r
 **Method 3 writes its first query in the deciding call.** In method 3 the first model call either answers or asks to search and writes the first PubMed query in the same reply, using the same keyword instructions as method 2's query generator (`QUERY_STYLE` in `src/retrieval.py`). This saves one model call per question that searches (1, 2 or 3 model calls for 0, 1 or 2 searches). The trade-off is that method 3's first query is not produced by method 2's separate generator call, so a difference between the two methods can partly come from how the query was written, not only from the agentic decision. Mention this when comparing them.
 
 **`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2" and removes the caveat above, at the cost of more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`.
-
-The three methods are drawn side by side in `docs/methods.png` (also `docs/methods.pdf`; rebuild with `python docs/build_figure.py`).
