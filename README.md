@@ -4,6 +4,16 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 ![The three methods side by side: direct answer, one-step PubMed retrieval, agentic PubMed retrieval](docs/methods.png)
 
+## Reproduce the whole experiment
+
+Install the packages and set the Azure OpenAI variables (both explained below), then run one command from the repo root:
+
+```bash
+bash run_experiment.sh
+```
+
+It builds the data, then runs all four methods (direct, one-step, agentic, agentic_modular) on the 100 test questions at `medium` reasoning effort. Predictions are saved to `results/test/<method>/medium.jsonl` (see "Where things are saved"). The sections below explain each step and how to run one method at a time.
+
 ## How to run the experiment
 
 ### Python packages
