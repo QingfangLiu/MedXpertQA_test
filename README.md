@@ -94,15 +94,6 @@ On the test split the scripts print no labels or accuracy, and predictions go to
 - **Sampling:** the endpoint accepts only its default temperature (`temperature=0` is rejected), so generation settings can't be pinned. Every run is a sample, and re-running a method gives somewhat different answers. This is why each method was run three times (run 0 plus repeat runs 1 and 2).
 - **How cost is computed:** each model call is priced at list rates (USD 5 per million input tokens and 30 per million output tokens, with reasoning tokens counted as output) and appended to `results/usage_log.jsonl`. A run's cost is the sum of the calls logged under its method name (for example `one_step-1`), so it includes every billed call, even one whose result was later discarded because a run was resumed after a crash. Questions rejected by the content filter cost nothing, because the rejection happens on the first call, before any tokens are billed.
 
-## First-call check
-
-`first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
-
-```bash
-# python first_call_test/first_call_test.py [N] [effort]
-python first_call_test/first_call_test.py 10 medium
-```
-
 ## Design notes
 
 **Every model call has a system message giving the model's role** (in `src/prompts.py`). The calls that answer questions share one expert-physician core (`ROLE_EXPERT`) and differ only in the last sentence: method 1 (direct), method 2's answer call (abstracts may be irrelevant), method 3 (can search, writes its own queries) and the `agentic_modular` controller (decides whether to search, queries written elsewhere). The query-writing calls (method 2's query, and the variant's first and revised queries) share one search-specialist role (`SYSTEM_QUERY_WRITER`). The role texts say nothing about when to search.
