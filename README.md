@@ -6,17 +6,7 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 *Method 3 above is the main `agentic` run. For the modular variant (`agentic_modular`), see the [variant diagram](docs/method3_agentic_modular.png).*
 
-## Reproduce the whole experiment
-
-Install the packages and set the Azure OpenAI variables (both explained below), then run one command from the repo root:
-
-```bash
-bash run_experiment.sh
-```
-
-It builds the data, then runs all four methods (direct, one-step, agentic, agentic_modular) on the 100 test questions at `medium` reasoning effort. Predictions are saved to `results/test/<method>/medium.jsonl` (see "Where things are saved"). The sections below explain each step and how to run one method at a time.
-
-## How to run the experiment
+## Setup
 
 ### Python packages
 
@@ -55,7 +45,19 @@ export AZURE_OPENAI_API_VERSION="2024-02-01"
 
 Before running the full experiment, check the endpoint with `python endpoint_test/test_endpoint.py`. It checks text, one and several images, JSON output, temperature and reasoning effort. Results from our run are in `endpoint_test/endpoint_test_notes.md`.
 
-### Main code and how to run
+## Reproduce the whole experiment
+
+After the setup above, run one command from the repo root:
+
+```bash
+bash run_experiment.sh
+```
+
+It builds the data, then runs all four methods (direct, one-step, agentic, agentic_modular) on the 100 test questions at `medium` reasoning effort. Predictions are saved to `results/test/<method>/medium.jsonl` (see "Where things are saved"). To run one method at a time, see the next section.
+
+## Run one method at a time
+
+An alternative to the one-command run, for running a single method, a repeat run or a resume. `run_experiment.sh` calls these same scripts.
 
 ```bash
 # python src/<script>.py [effort] [split] [run] [resume]
