@@ -89,6 +89,11 @@ On the test split the scripts print no labels or accuracy, and predictions go to
 - `results/usage_log.jsonl`: every model call with its tokens and cost, and the source of the running total shown in the terminal.
 - `pubmed_retrieved/<split>/<method>/<question id>.md`: a readable file per question with the search query, the full retrieved abstracts, and which PMIDs the model cited.
 
+## Notes on the runs
+
+- **Sampling:** the endpoint accepts only its default temperature (`temperature=0` is rejected), so generation settings can't be pinned. Every run is a sample, and re-running a method gives somewhat different answers. This is why each method was run three times (run 0 plus repeat runs 1 and 2).
+- **How cost is computed:** each model call is priced at list rates (USD 5 per million input tokens and 30 per million output tokens, with reasoning tokens counted as output) and appended to `results/usage_log.jsonl`. A run's cost is the sum of the calls logged under its method name (for example `one_step-1`), so it includes every billed call, even one whose result was later discarded because a run was resumed after a crash. Questions rejected by the content filter cost nothing, because the rejection happens on the first call, before any tokens are billed.
+
 ## First-call check
 
 `first_call_test/` holds a one-question check (dev MM-2000, 10 repeats) of how often method 3 and the `agentic_modular` controller choose to search on their first call. The modular controller searched more often; see `first_call_test/first_call_test_notes.md`.
