@@ -4,6 +4,8 @@ Compares three methods on 100 MedXpertQA-MM test questions: direct answer, one-s
 
 ![The three methods side by side: direct answer, one-step PubMed retrieval, agentic PubMed retrieval](docs/methods.png)
 
+*Method 3 above is the main `agentic` run. For the modular variant (`agentic_modular`), see the [variant diagram](docs/method3_agentic_modular.png).*
+
 ## Reproduce the whole experiment
 
 Install the packages and set the Azure OpenAI variables (both explained below), then run one command from the repo root:
@@ -89,15 +91,39 @@ On the test split the scripts print no labels or accuracy, and predictions go to
 - `results/usage_log.jsonl`: every model call with its tokens and cost, and the source of the running total shown in the terminal.
 - `pubmed_retrieved/<split>/<method>/<question id>.md`: a readable file per question with the search query, the full retrieved abstracts, and which PMIDs the model cited.
 
-## Notes on the runs
+## Notes on the runs and design
 
-- **Sampling:** the endpoint accepts only its default temperature (`temperature=0` is rejected), so generation settings can't be pinned. Every run is a sample, and re-running a method gives somewhat different answers. This is why each method was run three times (run 0 plus repeat runs 1 and 2).
-- **How cost is computed:** each model call is priced at list rates (USD 5 per million input tokens and 30 per million output tokens, with reasoning tokens counted as output) and appended to `results/usage_log.jsonl`. A run's cost is the sum of the calls logged under its method name (for example `one_step-1`), so it includes every billed call, even one whose result was later discarded because a run was resumed after a crash. Questions rejected by the content filter cost nothing, because the rejection happens on the first call, before any tokens are billed.
+**Sampling**
 
-## Design notes
+- The endpoint accepts only its default temperature (`temperature=0` is rejected), so generation settings can't be pinned.
+- Every run is a sample, and re-running a method gives somewhat different answers.
+- This is why each method was run three times (run 0 plus repeat runs 1 and 2).
 
-**Every model call has a system message giving the model's role** (in `src/prompts.py`). The calls that answer questions share one expert-physician core (`ROLE_EXPERT`) and differ only in the last sentence: method 1 (direct), method 2's answer call (abstracts may be irrelevant), method 3 (can search, writes its own queries) and the `agentic_modular` controller (decides whether to search, queries written elsewhere). The query-writing calls (method 2's query, and the variant's first and revised queries) share one search-specialist role (`SYSTEM_QUERY_WRITER`). The role texts say nothing about when to search.
+**How cost is computed**
 
-**The query writers do not see the answer choices.** Method 2's query call and the modular variant's first and revised queries get the question text with the `Answer Choices:` block removed (`build_content(..., with_options=False)`), as in MedRAG, whose retriever gets only the question stem. This keeps answer-option words out of the PubMed query. Method 3 is the exception: one model writes the query and answers, so it sees the choices.
+- Each model call is priced at list rates (USD 5 per million input tokens and 30 per million output tokens, with reasoning tokens counted as output) and appended to `results/usage_log.jsonl`.
+- A run's cost is the sum of the calls logged under its method name (for example `one_step-1`), so it includes every billed call, even one whose result was later discarded because a run was resumed after a crash.
+- Questions rejected by the content filter cost nothing, because the rejection happens on the first call, before any tokens are billed.
 
-**`agentic_modular` is a variant of method 3 with separate roles.** A controller call only decides to answer, search or revise, and never writes a query. The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts. This matches the brief's "same query generator as method 2"; the cost is more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time). Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`.
+**Every model call has a system message giving the model's role** (in `src/prompts.py`)
+
+- The calls that answer questions share one expert-physician core (`ROLE_EXPERT`) and differ only in the last sentence:
+  - method 1 (direct)
+  - method 2's answer call (abstracts may be irrelevant)
+  - method 3 (can search, writes its own queries)
+  - the `agentic_modular` controller (decides whether to search, queries written elsewhere)
+- The query-writing calls (method 2's query, and the variant's first and revised queries) share one search-specialist role (`SYSTEM_QUERY_WRITER`).
+- The role texts say nothing about when to search.
+
+**The query writers do not see the answer choices**
+
+- Method 2's query call and the modular variant's first and revised queries get the question text with the `Answer Choices:` block removed (`build_content(..., with_options=False)`), as in MedRAG, whose retriever gets only the question stem.
+- This keeps answer-option words out of the PubMed query.
+- Method 3 is the exception: one model writes the query and answers, so it sees the choices.
+
+**`agentic_modular` is a variant of method 3 with separate roles**
+
+- A controller call only decides to answer, search or revise, and never writes a query.
+- The first query comes from method 2's own `generate_query`, and a revised query from `revise_query` in `src/agentic_modular.py`, which sees the previous query and its abstracts.
+- This matches the brief's "same query generator as method 2"; the cost is more model calls (1, 3 or 5 for 0, 1 or 2 searches, with the images resent each time).
+- Results go to `results/<split>/agentic_modular/` and `pubmed_retrieved/<split>/agentic_modular/`.
